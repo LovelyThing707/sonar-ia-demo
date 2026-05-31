@@ -1,0 +1,698 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sonar IA — Inteligência Operacional de Atendimento (Demo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F4F1EA; --surface:#FFFFFF; --surface-2:#FBFAF6;
+    --ink:#15201D; --muted:#6A766F; --faint:#9AA39D;
+    --primary:#0E5C50; --primary-2:#0A4339; --primary-soft:#E4EFEB;
+    --accent:#C5772C; --accent-soft:#F6E9DA;
+    --good:#1F7A55; --good-soft:#E2F1E8;
+    --warn:#B8860B; --warn-soft:#F6ECCF;
+    --risk:#B23A26; --risk-soft:#F6E0D9;
+    --border:#E4E0D6; --border-2:#EDEAE1;
+    --shadow:0 1px 2px rgba(20,32,29,.04),0 8px 28px rgba(20,32,29,.06);
+    --shadow-lg:0 12px 40px rgba(20,32,29,.12);
+    --r:14px; --r-sm:10px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:"IBM Plex Sans",system-ui,sans-serif;
+    font-size:14px; line-height:1.5; -webkit-font-smoothing:antialiased;
+    background-image:radial-gradient(circle at 1px 1px, rgba(14,92,80,.05) 1px, transparent 0);
+    background-size:26px 26px;
+  }
+  .mono{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
+  .display{font-family:"Bricolage Grotesque",sans-serif}
+  a{color:inherit}
+  ::selection{background:var(--primary);color:#fff}
+
+  /* layout */
+  .app{display:grid;grid-template-columns:248px 1fr;min-height:100vh}
+  .side{
+    background:var(--primary-2);color:#DCE8E3;position:sticky;top:0;height:100vh;
+    display:flex;flex-direction:column;padding:22px 16px;gap:6px;
+    background-image:linear-gradient(180deg,#0A4339,#072e27);
+  }
+  .brand{display:flex;align-items:center;gap:11px;padding:4px 8px 20px}
+  .logo{width:38px;height:38px;border-radius:11px;background:var(--accent);
+    display:grid;place-items:center;flex:none;box-shadow:0 6px 18px rgba(197,119,44,.35)}
+  .logo svg{width:22px;height:22px}
+  .brand b{font-family:"Bricolage Grotesque";font-size:18px;color:#fff;letter-spacing:-.3px;display:block;line-height:1}
+  .brand span{font-size:10.5px;color:#7FA89D;letter-spacing:.5px;text-transform:uppercase}
+  .nav-label{font-size:10px;letter-spacing:1.4px;text-transform:uppercase;color:#5E8077;padding:14px 10px 6px}
+  .nav a{display:flex;align-items:center;gap:11px;padding:10px 11px;border-radius:10px;
+    color:#BFD4CD;text-decoration:none;font-weight:500;font-size:13.5px;cursor:pointer;
+    transition:background .15s,color .15s}
+  .nav a svg{width:17px;height:17px;opacity:.85}
+  .nav a:hover{background:rgba(255,255,255,.06);color:#fff}
+  .nav a.active{background:var(--accent);color:#fff;box-shadow:0 4px 14px rgba(197,119,44,.3)}
+  .nav a.active svg{opacity:1}
+  .nav a .badge{margin-left:auto;background:rgba(255,255,255,.16);font-size:11px;
+    padding:1px 7px;border-radius:20px;font-family:"IBM Plex Mono"}
+  .nav a.active .badge{background:rgba(0,0,0,.18)}
+  .side-foot{margin-top:auto;padding:14px 10px 2px;border-top:1px solid rgba(255,255,255,.08);font-size:11px;color:#6E9087;line-height:1.6}
+
+  .main{padding:0;min-width:0}
+  .topbar{
+    position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:16px;
+    padding:16px 30px;background:rgba(244,241,234,.86);backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--border)}
+  .topbar h1{font-family:"Bricolage Grotesque";font-size:21px;margin:0;letter-spacing:-.4px;font-weight:700}
+  .topbar .sub{color:var(--muted);font-size:12.5px;margin-top:1px}
+  .demo-pill{margin-left:auto;display:inline-flex;align-items:center;gap:7px;
+    background:var(--accent-soft);color:#8a4f15;border:1px solid #e7cdaa;
+    padding:6px 12px;border-radius:30px;font-size:11.5px;font-weight:600;letter-spacing:.3px}
+  .demo-pill .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);
+    box-shadow:0 0 0 3px rgba(197,119,44,.2);animation:pulse 2s infinite}
+  @keyframes pulse{50%{box-shadow:0 0 0 6px rgba(197,119,44,0)}}
+  .chip{display:inline-flex;align-items:center;gap:7px;background:var(--surface);
+    border:1px solid var(--border);padding:7px 13px;border-radius:30px;font-size:12.5px;color:var(--muted);font-weight:500}
+
+  .wrap{padding:26px 30px 60px;max-width:1240px}
+  .view{display:none;animation:fade .35s ease}
+  .view.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  /* pipeline strip */
+  .pipeline{display:flex;align-items:stretch;gap:0;background:var(--surface);border:1px solid var(--border);
+    border-radius:var(--r);padding:6px;box-shadow:var(--shadow);margin-bottom:24px;overflow:hidden}
+  .pstep{flex:1;display:flex;flex-direction:column;gap:3px;padding:13px 16px;position:relative;min-width:0}
+  .pstep+.pstep{border-left:1px dashed var(--border)}
+  .pstep .pt{font-size:10.5px;letter-spacing:.6px;text-transform:uppercase;color:var(--faint);font-weight:600}
+  .pstep .pv{font-weight:600;font-size:13.5px;display:flex;align-items:center;gap:8px}
+  .pstep .pv .ic{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;flex:none}
+  .pstep .pd{font-size:11.5px;color:var(--muted)}
+  .ic.i1{background:var(--primary-soft);color:var(--primary)}
+  .ic.i2{background:var(--accent-soft);color:var(--accent)}
+  .ic.i3{background:var(--good-soft);color:var(--good)}
+  .ic svg{width:15px;height:15px}
+
+  /* kpis */
+  .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:24px}
+  .kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);
+    padding:17px 17px 15px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+  .kpi::after{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--primary)}
+  .kpi.k-warn::after{background:var(--warn)} .kpi.k-risk::after{background:var(--risk)} .kpi.k-good::after{background:var(--good)}
+  .kpi .kl{font-size:11.5px;color:var(--muted);font-weight:500;display:flex;align-items:center;gap:6px}
+  .kpi .kv{font-family:"IBM Plex Mono";font-size:27px;font-weight:600;letter-spacing:-1px;margin-top:9px;line-height:1}
+  .kpi .kd{font-size:11.5px;margin-top:7px;color:var(--faint);display:flex;align-items:center;gap:5px}
+  .trend.up{color:var(--good)} .trend.down{color:var(--risk)}
+
+  .grid2{display:grid;grid-template-columns:1.35fr 1fr;gap:20px;align-items:start}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow)}
+  .card .head{padding:17px 20px;border-bottom:1px solid var(--border-2);display:flex;align-items:center;gap:10px}
+  .card .head h2{font-family:"Bricolage Grotesque";font-size:15.5px;margin:0;font-weight:700;letter-spacing:-.2px}
+  .card .head .h-sub{font-size:11.5px;color:var(--muted);margin-left:auto}
+  .card .body{padding:8px 20px 18px}
+
+  /* ranking table */
+  table{width:100%;border-collapse:collapse}
+  .rank th{text-align:left;font-size:10.5px;letter-spacing:.6px;text-transform:uppercase;color:var(--faint);
+    font-weight:600;padding:10px 8px;border-bottom:1px solid var(--border-2)}
+  .rank td{padding:11px 8px;border-bottom:1px solid var(--border-2);font-size:13px;vertical-align:middle}
+  .rank tr:last-child td{border-bottom:none}
+  .rank tr:hover td{background:var(--surface-2)}
+  .pos{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;font-family:"IBM Plex Mono";
+    font-size:12px;font-weight:600;background:var(--border-2);color:var(--muted)}
+  .pos.p1{background:var(--accent);color:#fff} .pos.p2{background:#cdb38a;color:#fff} .pos.p3{background:#d8c6a6;color:#5a4a2c}
+  .consult{display:flex;align-items:center;gap:11px}
+  .av{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:#fff;font-weight:600;font-size:12.5px;flex:none;font-family:"IBM Plex Mono"}
+  .consult b{font-weight:600;font-size:13px} .consult small{color:var(--faint);font-size:11px;display:block}
+  .score-badge{font-family:"IBM Plex Mono";font-weight:600;font-size:13px;padding:3px 10px;border-radius:8px;display:inline-block;min-width:42px;text-align:center}
+  .sb-good{background:var(--good-soft);color:var(--good)} .sb-bom{background:var(--primary-soft);color:var(--primary)}
+  .sb-warn{background:var(--warn-soft);color:#8a6608} .sb-risk{background:var(--risk-soft);color:var(--risk)}
+  .delta{font-size:11.5px;font-family:"IBM Plex Mono"}
+
+  /* pillar bars */
+  .pillar{margin:13px 0}
+  .pillar .pr{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:6px}
+  .pillar .pr .nm{font-weight:500}
+  .pillar .pr .val{font-family:"IBM Plex Mono";font-weight:600}
+  .track{height:9px;background:var(--border-2);border-radius:6px;overflow:hidden}
+  .fill{height:100%;border-radius:6px;background:var(--primary);transition:width 1s cubic-bezier(.2,.8,.2,1)}
+  .fill.f-warn{background:var(--warn)} .fill.f-risk{background:var(--risk)} .fill.f-good{background:var(--good)}
+
+  /* audit */
+  .audit-grid{display:grid;grid-template-columns:300px 1fr;gap:20px;align-items:start}
+  .att-list{display:flex;flex-direction:column;gap:9px}
+  .att{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-sm);padding:13px;
+    cursor:pointer;transition:border-color .15s,box-shadow .15s,transform .15s;position:relative}
+  .att:hover{border-color:#cfd6d1;transform:translateX(2px)}
+  .att.sel{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+  .att .att-top{display:flex;align-items:center;gap:9px;margin-bottom:8px}
+  .att .att-name{font-weight:600;font-size:13px} .att .att-meta{font-size:11px;color:var(--faint)}
+  .att .att-foot{display:flex;align-items:center;justify-content:space-between;margin-top:9px}
+  .canal{font-size:10.5px;padding:2px 8px;border-radius:20px;font-weight:600;letter-spacing:.2px}
+  .c-wa{background:#e3f3e8;color:#1d7a44} .c-mail{background:#e6eef6;color:#2c5d86} .c-ig{background:#f6e6ef;color:#a23b78}
+
+  .detail .d-head{display:flex;align-items:flex-start;gap:16px;padding:18px 22px;border-bottom:1px solid var(--border-2);flex-wrap:wrap}
+  .d-score{text-align:center;flex:none}
+  .ring{width:84px;height:84px;position:relative}
+  .ring .pc{font-family:"IBM Plex Mono";font-size:21px;font-weight:600;position:absolute;inset:0;display:grid;place-items:center;flex-direction:column}
+  .ring .pc small{font-size:9px;color:var(--faint);font-weight:400;letter-spacing:.5px}
+  .d-head .d-info h3{font-family:"Bricolage Grotesque";margin:0 0 3px;font-size:17px}
+  .d-head .d-info p{margin:0;color:var(--muted);font-size:12.5px}
+  .ia-tag{margin-top:9px;display:inline-flex;align-items:center;gap:7px;background:var(--primary-soft);
+    color:var(--primary);padding:6px 12px;border-radius:10px;font-size:12px;font-weight:500;max-width:560px;line-height:1.45}
+
+  .conv{display:grid;grid-template-columns:1fr 1.1fr;gap:0}
+  .chat{padding:18px 20px;border-right:1px solid var(--border-2);background:var(--surface-2);max-height:560px;overflow:auto}
+  .chat-h{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--faint);font-weight:600;margin-bottom:14px}
+  .msg{max-width:82%;margin-bottom:11px;padding:9px 12px;border-radius:13px;font-size:12.5px;line-height:1.45;position:relative}
+  .msg .t{font-size:9.5px;color:var(--faint);margin-top:4px;font-family:"IBM Plex Mono"}
+  .msg.cli{background:#fff;border:1px solid var(--border);border-bottom-left-radius:4px}
+  .msg.con{background:var(--primary);color:#eafff9;margin-left:auto;border-bottom-right-radius:4px}
+  .msg.con .t{color:#9ed4c9}
+  .msg .who{font-size:9.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;opacity:.7;margin-bottom:3px}
+
+  .eval{padding:16px 20px;max-height:560px;overflow:auto}
+  .eval-h{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--faint);font-weight:600;margin-bottom:6px;display:flex;justify-content:space-between}
+  .pil{border:1px solid var(--border-2);border-radius:var(--r-sm);margin-bottom:9px;overflow:hidden}
+  .pil-h{display:flex;align-items:center;gap:10px;padding:11px 13px;cursor:pointer;background:var(--surface-2)}
+  .pil-h:hover{background:#f3f0e8}
+  .pil-h .nm{font-weight:600;font-size:12.5px} .pil-h .ct{font-size:11px;color:var(--faint);margin-left:2px}
+  .pil-h .pscore{margin-left:auto;font-family:"IBM Plex Mono";font-weight:600;font-size:12.5px}
+  .pil-h .arr{transition:transform .2s;color:var(--faint)}
+  .pil.open .arr{transform:rotate(90deg)}
+  .crit-list{display:none;padding:4px 13px 10px}
+  .pil.open .crit-list{display:block}
+  .crit{display:flex;gap:10px;padding:8px 0;border-top:1px dashed var(--border-2);font-size:12px;align-items:flex-start}
+  .crit:first-child{border-top:none}
+  .ck{width:18px;height:18px;border-radius:6px;flex:none;display:grid;place-items:center;margin-top:1px}
+  .ck.ok{background:var(--good-soft);color:var(--good)} .ck.parcial{background:var(--warn-soft);color:var(--warn)} .ck.falha{background:var(--risk-soft);color:var(--risk)}
+  .ck svg{width:11px;height:11px}
+  .crit .cnm{font-weight:500} .crit .ev{color:var(--muted);font-size:11.5px;margin-top:3px;font-style:italic;display:flex;gap:6px}
+  .crit .ev svg{width:12px;height:12px;flex:none;margin-top:2px;opacity:.6}
+  .recs{padding:14px 20px 18px;border-top:1px solid var(--border-2)}
+  .recs h4{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--primary);margin:0 0 10px;display:flex;align-items:center;gap:7px}
+  .recs li{font-size:12.5px;margin-bottom:7px;color:#2c3733}
+
+  /* funnel */
+  .funnel{padding:20px}
+  .fstage{display:flex;align-items:center;gap:16px;margin-bottom:11px}
+  .fbar-wrap{flex:1}
+  .fbar{height:46px;border-radius:10px;display:flex;align-items:center;padding:0 16px;color:#fff;
+    font-weight:600;justify-content:space-between;box-shadow:var(--shadow);transition:width 1s cubic-bezier(.2,.8,.2,1)}
+  .fbar .fn{font-size:13px} .fbar .fv{font-family:"IBM Plex Mono";font-size:15px}
+  .fconv{width:78px;text-align:right;font-size:11.5px;color:var(--muted);font-family:"IBM Plex Mono"}
+  .fconv b{color:var(--ink)}
+
+  .lead-row{display:flex;align-items:center;gap:13px;padding:12px 8px;border-bottom:1px solid var(--border-2)}
+  .lead-row:last-child{border-bottom:none}
+  .lead-row:hover{background:var(--surface-2)}
+  .stuck-ic{width:34px;height:34px;border-radius:9px;background:var(--risk-soft);color:var(--risk);display:grid;place-items:center;flex:none}
+  .lead-row .li b{font-size:13px} .lead-row .li small{color:var(--faint);font-size:11.5px;display:block}
+  .lead-row .lr{margin-left:auto;text-align:right}
+  .lead-row .lr .val{font-family:"IBM Plex Mono";font-weight:600;font-size:13px}
+  .lead-row .lr .dur{font-size:11px;color:var(--risk);font-weight:600}
+
+  /* alerts */
+  .alert{display:flex;gap:14px;padding:15px 18px;border:1px solid var(--border);border-radius:var(--r);
+    background:var(--surface);box-shadow:var(--shadow);margin-bottom:12px;align-items:flex-start}
+  .alert.sev-alta{border-left:4px solid var(--risk)} .alert.sev-media{border-left:4px solid var(--warn)} .alert.sev-baixa{border-left:4px solid var(--primary)}
+  .al-ic{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;flex:none}
+  .al-ic.wa{background:#e3f3e8;color:#1d7a44} .al-ic.mail{background:#e6eef6;color:#2c5d86}
+  .alert .al-b{flex:1} .alert .al-b b{font-size:13.5px;display:block;margin-bottom:3px}
+  .alert .al-b p{margin:0;color:var(--muted);font-size:12.5px}
+  .alert .al-meta{display:flex;gap:9px;margin-top:9px;flex-wrap:wrap}
+  .tag{font-size:10.5px;padding:3px 9px;border-radius:20px;background:var(--border-2);color:var(--muted);font-weight:500}
+  .tag.t-wa{background:#e3f3e8;color:#1d7a44} .tag.t-mail{background:#e6eef6;color:#2c5d86}
+  .al-time{font-size:11px;color:var(--faint);font-family:"IBM Plex Mono";white-space:nowrap}
+
+  .section-intro{margin-bottom:20px}
+  .section-intro h2{font-family:"Bricolage Grotesque";font-size:18px;margin:0 0 4px;letter-spacing:-.3px}
+  .section-intro p{margin:0;color:var(--muted);font-size:13px;max-width:680px}
+
+  .foot-note{margin-top:30px;padding:16px 20px;border:1px dashed var(--border);border-radius:var(--r);
+    background:var(--surface-2);color:var(--muted);font-size:12px;line-height:1.6}
+  .foot-note b{color:var(--ink)}
+
+  @media(max-width:1080px){
+    .app{grid-template-columns:1fr} .side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center}
+    .nav-label,.side-foot{display:none} .nav{display:flex;flex-wrap:wrap;gap:6px}
+    .kpis{grid-template-columns:repeat(2,1fr)} .grid2,.audit-grid,.conv{grid-template-columns:1fr}
+    .pipeline{flex-wrap:wrap} .pstep+.pstep{border-left:none;border-top:1px dashed var(--border)}
+    .chat{border-right:none;border-bottom:1px solid var(--border-2)}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="side">
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M3 12h3l2-6 4 14 3-9 2 4h4"/></svg>
+      </div>
+      <div><b>Sonar IA</b><span>Inteligência operacional</span></div>
+    </div>
+    <div class="nav-label">Operação</div>
+    <nav class="nav" id="nav">
+      <a data-view="overview" class="active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+        Visão geral
+      </a>
+      <a data-view="audit">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M9 10h6M9 13h4"/></svg>
+        Auditoria de atendimentos
+        <span class="badge">4.812</span>
+      </a>
+      <a data-view="funnel">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4h18l-7 8v6l-4 2v-8z"/></svg>
+        Funil de vendas
+      </a>
+      <a data-view="alerts">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+        Alertas automáticos
+        <span class="badge">7</span>
+      </a>
+    </nav>
+    <div class="side-foot">
+      <b style="color:#cfe2db">Ambiente de demonstração</b><br>
+      Dados 100% fictícios, gerados apenas para ilustrar o conceito do piloto.
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <h1 id="pageTitle">Visão geral</h1>
+        <div class="sub" id="pageSub">Auditoria automática de 100% dos atendimentos · últimos 30 dias</div>
+      </div>
+      <div class="demo-pill"><span class="dot"></span> DEMO · dados simulados</div>
+      <div class="chip">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        01–31 mai
+      </div>
+    </header>
+
+    <div class="wrap">
+      <!-- ========== VISÃO GERAL ========== -->
+      <section class="view active" id="view-overview">
+        <div class="pipeline">
+          <div class="pstep">
+            <div class="pt">Captura</div>
+            <div class="pv"><span class="ic i1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span> Omnichannel + CRM</div>
+            <div class="pd">Webhooks + REST · WhatsApp, e-mail, Instagram</div>
+          </div>
+          <div class="pstep">
+            <div class="pt">Unificação</div>
+            <div class="pv"><span class="ic i1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7" cy="12" r="3"/><circle cx="17" cy="12" r="3"/><path d="M10 12h4"/></svg></span> Conversa ↔ lead</div>
+            <div class="pd">Chave comum: telefone / e-mail / ID</div>
+          </div>
+          <div class="pstep">
+            <div class="pt">Análise IA</div>
+            <div class="pv"><span class="ic i2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a4 4 0 0 1 4 4 4 4 0 0 1 0 8 4 4 0 0 1-8 0 4 4 0 0 1 0-8 4 4 0 0 1 4-4z"/></svg></span> 22 critérios · 6 pilares</div>
+            <div class="pd">Score + evidência por atendimento</div>
+          </div>
+          <div class="pstep">
+            <div class="pt">Ação</div>
+            <div class="pv"><span class="ic i3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg></span> Painel + alertas</div>
+            <div class="pd">Ranking, gargalos, WhatsApp / e-mail</div>
+          </div>
+        </div>
+
+        <div class="kpis" id="kpis"></div>
+
+        <div class="grid2">
+          <div class="card">
+            <div class="head">
+              <h2>Ranking de consultores</h2>
+              <span class="h-sub">aderência ao processo comercial</span>
+            </div>
+            <div class="body" style="padding-top:0">
+              <table class="rank">
+                <thead><tr><th></th><th>Consultor</th><th>Atend.</th><th>Aderência</th><th>vs. mês ant.</th></tr></thead>
+                <tbody id="rankBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="head">
+              <h2>Aderência por pilar</h2>
+              <span class="h-sub">média da equipe</span>
+            </div>
+            <div class="body" id="pillarBody"></div>
+          </div>
+        </div>
+
+        <div class="foot-note">
+          <b>Como ler este painel.</b> Cada conversa capturada na plataforma omnichannel é vinculada ao lead correspondente no CRM e avaliada por IA contra os 22 critérios dos 6 pilares do processo comercial. O resultado alimenta o ranking, a detecção de gargalos por pilar e os alertas automáticos. Os números acima são <b>fictícios</b>, criados apenas para demonstrar o funcionamento do sistema proposto no projeto piloto.
+        </div>
+      </section>
+
+      <!-- ========== AUDITORIA ========== -->
+      <section class="view" id="view-audit">
+        <div class="section-intro">
+          <h2>Auditoria de atendimentos</h2>
+          <p>Cada atendimento recebe um score de aderência e uma análise critério a critério, com a evidência extraída da própria conversa. Selecione um atendimento à esquerda para ver a leitura completa da IA.</p>
+        </div>
+        <div class="audit-grid">
+          <div class="att-list" id="attList"></div>
+          <div class="card detail" id="detail"></div>
+        </div>
+      </section>
+
+      <!-- ========== FUNIL ========== -->
+      <section class="view" id="view-funnel">
+        <div class="section-intro">
+          <h2>Funil de vendas</h2>
+          <p>Leitura do funil direto da API do CRM, com conversão por etapa e identificação automática de leads parados — cruzados com a qualidade do atendimento que os originou.</p>
+        </div>
+        <div class="grid2">
+          <div class="card">
+            <div class="head"><h2>Conversão por etapa</h2><span class="h-sub">maio · 2.380 leads</span></div>
+            <div class="funnel" id="funnelBody"></div>
+          </div>
+          <div class="card">
+            <div class="head"><h2>Leads parados</h2><span class="h-sub">sem interação no prazo</span></div>
+            <div class="body" id="stuckBody" style="padding:6px 16px 12px"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== ALERTAS ========== -->
+      <section class="view" id="view-alerts">
+        <div class="section-intro">
+          <h2>Alertas automáticos</h2>
+          <p>Disparados em tempo real para o consultor e para a gestão por WhatsApp e e-mail sempre que uma oportunidade é negligenciada ou um atendimento foge do processo.</p>
+        </div>
+        <div id="alertBody"></div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script>
+/* ---------- DADOS SIMULADOS (todos fictícios) ---------- */
+const fmt = n => n.toLocaleString('pt-BR');
+const avatarColors = ['#0E5C50','#C5772C','#2C5D86','#7A4FA2','#1F7A55','#A23B78','#B8860B','#3A6E8F'];
+const inicial = nome => nome.split(' ').map(p=>p[0]).slice(0,2).join('');
+
+const kpis = [
+  {l:'Conversas auditadas', v:'4.812', d:'100% da operação', cls:'', tr:'up', td:'cobertura total'},
+  {l:'Aderência média', v:'78%', d:'+6 p.p. vs. abril', cls:'k-good', tr:'up', td:'+6 p.p.'},
+  {l:'Consultores', v:'8', d:'monitorados', cls:'', tr:'', td:'equipe comercial'},
+  {l:'Oportunidades em risco', v:'23', d:'sem follow-up', cls:'k-warn', tr:'down', td:'requer ação'},
+  {l:'Leads parados', v:'41', d:'no funil do CRM', cls:'k-risk', tr:'down', td:'gargalo'}
+];
+
+const consultores = [
+  {nome:'Ana Beatriz Carvalho', eq:'Lazer Premium', atend:612, score:93, delta:+4},
+  {nome:'Rafael Menezes', eq:'Lazer Premium', atend:548, score:88, delta:+2},
+  {nome:'Juliana Prado', eq:'Corporativo', atend:701, score:85, delta:+5},
+  {nome:'Camila Nogueira', eq:'Lazer Nacional', atend:489, score:79, delta:-1},
+  {nome:'Thiago Albuquerque', eq:'Lazer Internacional', atend:533, score:64, delta:+3},
+  {nome:'Larissa Fontes', eq:'Corporativo', atend:402, score:61, delta:-2},
+  {nome:'Bruno Tavares', eq:'Lazer Nacional', atend:455, score:58, delta:-4},
+  {nome:'Diego Ramos', eq:'Lazer Internacional', atend:372, score:41, delta:-7}
+];
+
+const pilares = [
+  {nome:'Abertura & Rapport', crit:['Saudação personalizada','Identificação e qualificação inicial','Tom cordial e empático','Alinhamento de expectativas']},
+  {nome:'Diagnóstico & Sondagem', crit:['Identificou destino e perfil','Levantou datas e flexibilidade','Levantou orçamento disponível','Identificou nº de viajantes','Explorou motivação da viagem']},
+  {nome:'Apresentação da Solução', crit:['Opção alinhada ao perfil','Destacou valor (além do preço)','Usou material de apoio / roteiro','Personalizou a recomendação']},
+  {nome:'Contorno de Objeções', crit:['Identificou a objeção real','Respondeu com argumento de valor','Ofereceu alternativa adequada']},
+  {nome:'Fechamento', crit:['Conduziu para o fechamento','Senso de urgência legítimo','Confirmou próximos passos']},
+  {nome:'Follow-up & Pós', crit:['Registrou follow-up no CRM','Retornou no prazo combinado','Encaminhou para pós-venda']}
+];
+const pillarTeamAvg = [91, 74, 80, 58, 49, 66]; // média da equipe por pilar
+
+// índice de início de cada pilar na lista de 22 critérios
+const pilarStart = [0,4,9,13,16,19];
+
+const atendimentos = [
+  {
+    id:'A-2291', consultor:'Ana Beatriz Carvalho', cliente:'Marina Estrela', canal:'wa',
+    contexto:'Lua de mel · Maldivas · 8 noites', data:'28 mai, 14:20',
+    resumo:'Atendimento exemplar: diagnóstico completo, recomendação personalizada e fechamento conduzido. Único ponto: orçamento foi inferido, não confirmado explicitamente.',
+    status:['ok','ok','ok','ok','ok','ok','parcial','ok','ok','ok','ok','ok','ok','ok','ok','ok','ok','parcial','ok','ok','ok','parcial'],
+    ev:{0:'"Oi, Marina! Que alegria falar com você 💛"',4:'Confirmou Maldivas + perfil romântico/descanso',6:'Inferiu faixa pelo pacote, sem perguntar diretamente',10:'"O resort é all-inclusive, com jantar privativo na praia incluso"',16:'"Posso já segurar essa tarifa pra vocês hoje?"',18:'"Te envio o contrato e o link de pagamento ainda hoje"'},
+    recs:['Confirmar a faixa de orçamento de forma explícita para ancorar upsell.','Reforçar urgência com prazo real da tarifa promocional.']
+  },
+  {
+    id:'A-2287', consultor:'Thiago Albuquerque', cliente:'Roberto Lemos', canal:'wa',
+    contexto:'Família · Orlando / Disney · 7 dias', data:'28 mai, 11:05',
+    resumo:'Boa sondagem inicial, mas o atendimento perdeu força no fechamento: orçamento não foi levantado, objeção de preço não foi contornada e não houve pedido de venda.',
+    status:['ok','ok','ok','parcial','ok','ok','falha','ok','parcial','ok','parcial','ok','parcial','parcial','parcial','falha','falha','falha','parcial','ok','parcial','falha'],
+    ev:{6:'Cliente perguntou preço 2x; orçamento nunca foi levantado',13:'Objeção "tá puxado" identificada, mas não trabalhada',14:'Respondeu só com desconto, sem reforçar valor',16:'Conversa encerrou sem pedido de fechamento'},
+    recs:['Levantar orçamento logo após o destino para qualificar a oferta.','Contornar objeção de preço com valor (parcelamento, inclusões) antes de oferecer desconto.','Sempre conduzir para o fechamento com pergunta direta.']
+  },
+  {
+    id:'A-2275', consultor:'Diego Ramos', cliente:'Patrícia Vieira', canal:'mail',
+    contexto:'Cruzeiro · Mediterrâneo · indefinido', data:'27 mai, 16:48',
+    resumo:'Score crítico. Atendimento reativo: respondeu apenas o que foi perguntado, sem diagnóstico, sem recomendação personalizada e sem qualquer follow-up registrado no CRM.',
+    status:['ok','ok','ok','parcial','ok','parcial','parcial','ok','parcial','ok','parcial','parcial','falha','falha','falha','falha','falha','falha','falha','falha','falha','falha'],
+    ev:{5:'Não confirmou datas; cliente seguiu indecisa',12:'Enviou tabela genérica, sem adaptar ao perfil',16:'Nenhuma tentativa de fechamento',19:'Sem registro de follow-up — lead esfriou'},
+    recs:['Estruturar diagnóstico mínimo (datas, viajantes, motivação) antes de cotar.','Registrar follow-up no CRM em todo atendimento sem decisão.','Encaminhar proposta personalizada em até 24h.']
+  }
+];
+
+const conversas = {
+  'A-2291':[
+    ['con','Oi, Marina! Que alegria falar com você 💛 Aqui é a Ana, da viagens. Vi que você procura algo pra lua de mel — parabéns! 🎉','14:20'],
+    ['cli','Oi Ana! Obrigada 😍 a gente quer um lugar paradisíaco, com praia e bem tranquilo','14:21'],
+    ['con','Perfeito pra esse momento. Vocês já têm destino em mente ou posso sugerir? E qual a janela de datas?','14:22'],
+    ['cli','Tava pensando em Maldivas! Seria em setembro, mas temos uma flexibilidade de uns 15 dias','14:24'],
+    ['con','Maldivas é o sonho de lua de mel ✨ Pra quantas pessoas e quantas noites vocês imaginam?','14:25'],
+    ['cli','Só nós dois, umas 7 ou 8 noites','14:26'],
+    ['con','Fechado. Tenho um resort all-inclusive com bangalô sobre a água, jantar privativo na praia incluso e transfer de hidroavião. É exatamente o perfil de vocês.','14:31'],
+    ['cli','Aaah que delícia! E o valor?','14:33'],
+    ['con','Pra 8 noites nessa categoria fica num investimento alto, sim — mas com tudo incluso e sem surpresa lá na frente. Consigo segurar uma tarifa especial de setembro. Posso já reservar pra vocês hoje?','14:36'],
+    ['cli','Deixa eu falar com meu noivo e te respondo!','14:37'],
+    ['con','Claro! Te envio o roteiro completo por aqui e amanhã às 10h eu retorno pra ver o que acharam, combinado? 😊','14:38']
+  ],
+  'A-2287':[
+    ['con','Bom dia, Roberto! Tudo bem? Como posso ajudar?','11:05'],
+    ['cli','Bom dia! Queria levar a família pra Disney, somos eu, esposa e 2 filhos','11:07'],
+    ['con','Que legal! Disney é sempre certeiro com a criançada 🙌 Pra quando seria?','11:08'],
+    ['cli','Julho, nas férias escolares','11:09'],
+    ['con','Show. Tenho um pacote de 7 dias com hotel dentro do complexo e ingressos inclusos.','11:14'],
+    ['cli','E quanto fica isso mais ou menos?','11:15'],
+    ['con','Depende da categoria do hotel, mas te mando uma simulação.','11:20'],
+    ['cli','Mandou ver. Mas já adianto que tá puxado pro nosso bolso hein 😅','11:21'],
+    ['con','Imagino! Consigo ver um descontinho pra você.','11:24'],
+    ['cli','Beleza, me manda que aí eu vejo com a esposa','11:25'],
+    ['con','Perfeito, qualquer coisa estou à disposição!','11:26']
+  ],
+  'A-2275':[
+    ['cli','Boa tarde, gostaria de informações sobre cruzeiros no Mediterrâneo.','16:30'],
+    ['con','Boa tarde, Patrícia. Temos várias opções de cruzeiro no Mediterrâneo. Segue tabela em anexo.','16:48'],
+    ['cli','Obrigada. São muitas opções... qual você indicaria?','16:55'],
+    ['con','Todas são boas, depende do que a senhora prefere.','17:10'],
+    ['cli','Entendi. Vou analisar a tabela então.','17:12'],
+    ['con','À disposição.','17:13']
+  ]
+};
+
+const funil = [
+  {nome:'Novo lead', v:2380, cor:'#0E5C50'},
+  {nome:'Contato realizado', v:1712, cor:'#157064'},
+  {nome:'Cotação enviada', v:1064, cor:'#1f8678'},
+  {nome:'Negociação', v:548, cor:'#C5772C'},
+  {nome:'Fechamento', v:286, cor:'#a8631f'},
+  {nome:'Ganho', v:192, cor:'#1F7A55'}
+];
+
+const stuck = [
+  {cli:'Marcos Vilela', det:'Cotação enviada · Cancún', cons:'Thiago A.', val:'R$ 18.400', dur:'6 dias'},
+  {cli:'Helena Costa', det:'Negociação · Europa 12d', cons:'Bruno T.', val:'R$ 41.900', dur:'9 dias'},
+  {cli:'Patrícia Vieira', det:'Cotação enviada · Cruzeiro', cons:'Diego R.', val:'R$ 9.700', dur:'5 dias'},
+  {cli:'Empresa Nordeste Log', det:'Negociação · Corporativo', cons:'Larissa F.', val:'R$ 76.300', dur:'11 dias'},
+  {cli:'Sofia Andrade', det:'Cotação enviada · Maldivas', cons:'Bruno T.', val:'R$ 33.200', dur:'7 dias'}
+];
+
+const alertas = [
+  {sev:'alta', canal:'wa', t:'Oportunidade de alto valor parada', p:'Lead corporativo (R$ 76.300) há 11 dias em Negociação sem interação. Notificação enviada ao consultor e ao gestor.', tags:['WhatsApp → gestor','Funil · Negociação'], time:'há 8 min'},
+  {sev:'alta', canal:'mail', t:'Atendimento com score crítico (41)', p:'Diego Ramos · atendimento A-2275 sem diagnóstico, fechamento ou follow-up. Encaminhado ao supervisor com a análise completa.', tags:['E-mail → supervisão','Auditoria'], time:'há 41 min'},
+  {sev:'media', canal:'wa', t:'Follow-up vencido', p:'5 leads com retorno prometido para hoje ainda sem contato registrado no CRM. Lembrete disparado aos consultores responsáveis.', tags:['WhatsApp → consultores','CRM'], time:'há 1 h'},
+  {sev:'media', canal:'mail', t:'Pilar abaixo da meta na equipe', p:'"Fechamento" caiu para 49% de aderência na semana. Sugerida reciclagem com foco em pedido de venda e senso de urgência.', tags:['E-mail → gestão','Pilar 5'], time:'há 3 h'},
+  {sev:'baixa', canal:'wa', t:'Pico de objeção de preço', p:'18 atendimentos com objeção de preço não contornada nas últimas 48h. Padrão concentrado na equipe Lazer Internacional.', tags:['WhatsApp → coordenação','Pilar 4'], time:'há 5 h'}
+];
+
+/* ---------- HELPERS ---------- */
+function scoreClass(s){return s>=85?'sb-good':s>=70?'sb-bom':s>=55?'sb-warn':'sb-risk'}
+function fillClass(s){return s>=85?'f-good':s>=70?'':s>=55?'f-warn':'f-risk'}
+function pillarScore(status, pilarIdx){
+  const start=pilarStart[pilarIdx], len=pilares[pilarIdx].crit.length;
+  let pts=0; for(let i=start;i<start+len;i++){pts+= status[i]==='ok'?1:status[i]==='parcial'?.5:0}
+  return Math.round(pts/len*100);
+}
+function overallScore(status){
+  let pts=0; status.forEach(s=>pts+= s==='ok'?1:s==='parcial'?.5:0);
+  return Math.round(pts/status.length*100);
+}
+const ckIcon={ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg>',
+  parcial:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12h14"/></svg>',
+  falha:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M18 6 6 18M6 6l12 12"/></svg>'};
+
+/* ---------- RENDER: VISÃO GERAL ---------- */
+document.getElementById('kpis').innerHTML = kpis.map(k=>`
+  <div class="kpi ${k.cls}">
+    <div class="kl">${k.l}</div>
+    <div class="kv">${k.v}</div>
+    <div class="kd">${k.tr?`<span class="trend ${k.tr}">${k.tr==='up'?'▲':'▼'}</span>`:''}${k.d}</div>
+  </div>`).join('');
+
+document.getElementById('rankBody').innerHTML = consultores.map((c,i)=>`
+  <tr>
+    <td><span class="pos p${i<3?i+1:''}">${i+1}</span></td>
+    <td><div class="consult">
+      <span class="av" style="background:${avatarColors[i%avatarColors.length]}">${inicial(c.nome)}</span>
+      <span><b>${c.nome}</b><small>${c.eq}</small></span>
+    </div></td>
+    <td class="mono" style="color:var(--muted)">${c.atend}</td>
+    <td><span class="score-badge ${scoreClass(c.score)}">${c.score}</span></td>
+    <td><span class="delta ${c.delta>=0?'trend up':'trend down'}">${c.delta>=0?'▲ +':'▼ '}${c.delta}</span></td>
+  </tr>`).join('');
+
+document.getElementById('pillarBody').innerHTML = pilares.map((p,i)=>{
+  const s=pillarTeamAvg[i];
+  return `<div class="pillar">
+    <div class="pr"><span class="nm">${i+1}. ${p.nome}</span><span class="val">${s}%</span></div>
+    <div class="track"><div class="fill ${fillClass(s)}" style="width:${s}%"></div></div>
+  </div>`;
+}).join('');
+
+/* ---------- RENDER: AUDITORIA ---------- */
+const canalLabel={wa:'WhatsApp',mail:'E-mail',ig:'Instagram'};
+function renderAttList(selId){
+  document.getElementById('attList').innerHTML = atendimentos.map(a=>{
+    const s=overallScore(a.status);
+    return `<div class="att ${a.id===selId?'sel':''}" data-id="${a.id}">
+      <div class="att-top">
+        <span class="av" style="background:${avatarColors[(a.consultor.length)%avatarColors.length]}">${inicial(a.consultor)}</span>
+        <span><div class="att-name">${a.cliente}</div><div class="att-meta">${a.consultor.split(' ')[0]} · ${a.id}</div></span>
+        <span class="score-badge ${scoreClass(s)}" style="margin-left:auto">${s}</span>
+      </div>
+      <div class="att-meta">${a.contexto}</div>
+      <div class="att-foot">
+        <span class="canal c-${a.canal}">${canalLabel[a.canal]}</span>
+        <span class="att-meta">${a.data}</span>
+      </div>
+    </div>`;
+  }).join('');
+  document.querySelectorAll('.att').forEach(el=>el.onclick=()=>renderDetail(el.dataset.id));
+}
+
+function ringSvg(score){
+  const c=scoreClass(score), col= score>=85?'var(--good)':score>=70?'var(--primary)':score>=55?'var(--warn)':'var(--risk)';
+  const r=36, circ=2*Math.PI*r, off=circ*(1-score/100);
+  return `<div class="ring"><svg viewBox="0 0 84 84" width="84" height="84">
+    <circle cx="42" cy="42" r="${r}" fill="none" stroke="var(--border-2)" stroke-width="8"/>
+    <circle cx="42" cy="42" r="${r}" fill="none" stroke="${col}" stroke-width="8" stroke-linecap="round"
+      stroke-dasharray="${circ}" stroke-dashoffset="${off}" transform="rotate(-90 42 42)"/>
+  </svg><div class="pc">${score}<small>SCORE</small></div></div>`;
+}
+
+function renderDetail(id){
+  const a = atendimentos.find(x=>x.id===id);
+  const s = overallScore(a.status);
+  renderAttList(id);
+  const chat = (conversas[id]||[]).map(m=>`
+    <div class="msg ${m[0]}"><div class="who">${m[0]==='con'?'Consultor':'Cliente'}</div>${m[1]}<div class="t">${m[2]}</div></div>`).join('');
+  const pilarsHtml = pilares.map((p,pi)=>{
+    const ps=pillarScore(a.status,pi);
+    const crits=p.crit.map((cn,ci)=>{
+      const gi=pilarStart[pi]+ci, st=a.status[gi], ev=a.ev[gi];
+      return `<div class="crit"><span class="ck ${st}">${ckIcon[st]}</span>
+        <span><span class="cnm">${cn}</span>${ev?`<div class="ev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 9h8M8 13h5M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>${ev}</span></div>`:''}</span>
+      </div>`;
+    }).join('');
+    return `<div class="pil ${pi===1||ps<55?'open':''}">
+      <div class="pil-h"><span class="nm">${pi+1}. ${p.nome}</span><span class="ct">(${p.crit.length})</span>
+        <span class="pscore" style="color:${ps>=85?'var(--good)':ps>=70?'var(--primary)':ps>=55?'var(--warn)':'var(--risk)'}">${ps}%</span>
+        <span class="arr"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 6l6 6-6 6"/></svg></span>
+      </div><div class="crit-list">${crits}</div></div>`;
+  }).join('');
+
+  document.getElementById('detail').innerHTML = `
+    <div class="d-head">
+      <div class="d-score">${ringSvg(s)}</div>
+      <div class="d-info">
+        <h3>${a.cliente} <span style="font-weight:400;color:var(--faint);font-size:13px">· ${a.id}</span></h3>
+        <p>${a.consultor} · ${a.contexto} · ${canalLabel[a.canal]} · ${a.data}</p>
+        <div class="ia-tag"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a4 4 0 0 1 4 4 4 4 0 0 1 0 8 4 4 0 0 1-8 0 4 4 0 0 1 0-8 4 4 0 0 1 4-4z"/></svg><span><b>Resumo da IA:</b> ${a.resumo}</span></div>
+      </div>
+    </div>
+    <div class="conv">
+      <div class="chat"><div class="chat-h">Transcrição do atendimento</div>${chat}</div>
+      <div class="eval">
+        <div class="eval-h"><span>Avaliação · 22 critérios / 6 pilares</span></div>
+        ${pilarsHtml}
+      </div>
+    </div>
+    <div class="recs">
+      <h4><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1h6c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg> Recomendações da IA</h4>
+      <ul style="margin:0;padding-left:18px">${a.recs.map(r=>`<li>${r}</li>`).join('')}</ul>
+    </div>`;
+  document.querySelectorAll('.pil-h').forEach(h=>h.onclick=()=>h.parentElement.classList.toggle('open'));
+}
+
+/* ---------- RENDER: FUNIL ---------- */
+const maxF=funil[0].v;
+document.getElementById('funnelBody').innerHTML = funil.map((f,i)=>{
+  const w=Math.round(f.v/maxF*100);
+  const conv= i===0?100:Math.round(f.v/funil[i-1].v*100);
+  return `<div class="fstage">
+    <div class="fbar-wrap"><div class="fbar" style="width:${w}%;background:${f.cor}">
+      <span class="fn">${f.nome}</span><span class="fv">${fmt(f.v)}</span></div></div>
+    <div class="fconv">${i===0?'<b>entrada</b>':`<b>${conv}%</b><br>etapa ant.`}</div>
+  </div>`;
+}).join('');
+
+document.getElementById('stuckBody').innerHTML = stuck.map(l=>`
+  <div class="lead-row">
+    <span class="stuck-ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+    <div class="li"><b>${l.cli}</b><small>${l.det} · ${l.cons}</small></div>
+    <div class="lr"><div class="val">${l.val}</div><div class="dur">parado ${l.dur}</div></div>
+  </div>`).join('');
+
+/* ---------- RENDER: ALERTAS ---------- */
+const alIcon={wa:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5z"/></svg>',
+  mail:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>'};
+document.getElementById('alertBody').innerHTML = alertas.map(a=>`
+  <div class="alert sev-${a.sev}">
+    <span class="al-ic ${a.canal}">${alIcon[a.canal]}</span>
+    <div class="al-b"><b>${a.t}</b><p>${a.p}</p>
+      <div class="al-meta">${a.tags.map((t,i)=>`<span class="tag ${i===0?(a.canal==='wa'?'t-wa':'t-mail'):''}">${t}</span>`).join('')}</div>
+    </div>
+    <span class="al-time">${a.time}</span>
+  </div>`).join('');
+
+/* ---------- NAVEGAÇÃO ---------- */
+const titles={overview:['Visão geral','Auditoria automática de 100% dos atendimentos · últimos 30 dias'],
+  audit:['Auditoria de atendimentos','Score e análise critério a critério por conversa'],
+  funnel:['Funil de vendas','Conversão por etapa e leads parados · via API do CRM'],
+  alerts:['Alertas automáticos','Disparos em tempo real por WhatsApp e e-mail']};
+document.querySelectorAll('#nav a').forEach(a=>{
+  a.onclick=e=>{e.preventDefault();
+    document.querySelectorAll('#nav a').forEach(x=>x.classList.remove('active'));
+    a.classList.add('active');
+    const v=a.dataset.view;
+    document.querySelectorAll('.view').forEach(s=>s.classList.remove('active'));
+    document.getElementById('view-'+v).classList.add('active');
+    document.getElementById('pageTitle').textContent=titles[v][0];
+    document.getElementById('pageSub').textContent=titles[v][1];
+    if(v==='audit') renderDetail('A-2287');
+    window.scrollTo({top:0,behavior:'smooth'});
+  };
+});
+
+/* init */
+renderAttList();
+renderDetail('A-2287');
+</script>
+</body>
+</html>
